@@ -1,0 +1,20 @@
+CLEANWEB SHIELD LITE v2.0.0 — HƯỚNG DẪN SỬ DỤNG
+=================================================
+
+1. Cập nhật / Cài đặt trong Chrome:
+   - Mở chrome://extensions (bật Chế độ nhà phát triển).
+   - Nếu đã cài: bấm Tải lại (↻) → phiên bản lên 2.0.0.
+   - Nếu cài mới: bấm "Tải tiện ích đã giải nén" và chọn đúng thư mục:
+     thư mục cleanweb-shield-lite vừa tải về (thư mục chứa manifest.json)
+   - Bấm F5 trên các tab đang mở để áp dụng bản mới.
+
+2. Tính năng mới v2.0.0 (lấy cảm hứng từ uBlock Origin Lite & ABPVN):
+   - Bộ lọc O(1) requestDomains nén gọn (18 KB → ~3 KB), mở rộng 70+ mạng quảng cáo,
+     pop-under (chặn cả tab bật lên main_frame) và tracker quốc tế + Việt Nam
+     (không làm vỡ ảnh Kenh14/CafeF/GenK/Soha).
+   - Tự động xóa mã theo dõi trên link (utm_*, fbclid, gclid, yclid, igshid, mc_eid).
+   - Công cụ chọn ẩn phần tử rác bằng Shadow DOM (Alt+Shift+X):
+     xem trước selector & số phần tử khớp, bấm ↑ Cha / ↓ Con (hoặc phím mũi tên / Alt+cuộn chuột),
+     Enter để ẩn, Esc để hủy. Hỗ trợ Hoàn tác 1 mục hoặc Xóa hết.
+   - Huy hiệu trạng thái trực tiếp trên icon: OFF (đang tắt), WL (đang bỏ qua trang này).
+   - Không còn chèn cosmetic.css tĩnh trên tab bình thường (0 byte CSS thừa).

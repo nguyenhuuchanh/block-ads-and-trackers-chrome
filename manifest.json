@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "CleanWeb Shield Lite",
+  "version": "2.0.0",
+  "description": "Chặn quảng cáo, pop-under, xóa mã theo dõi link & ẩn phần tử rác bằng Shadow DOM (MV3, 0% RAM nền).",
+  "permissions": [
+    "declarativeNetRequest",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ruleset_ads_trackers",
+        "enabled": true,
+        "path": "rules/ads_trackers.json"
+      },
+      {
+        "id": "ruleset_url_cleaner",
+        "enabled": true,
+        "path": "rules/url_cleaner.json"
+      }
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "CleanWeb Shield Lite",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "start-element-picker": {
+      "suggested_key": {
+        "default": "Alt+Shift+X"
+      },
+      "description": "Mở công cụ chọn ẩn phần tử rác trên trang"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "cosmetic.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

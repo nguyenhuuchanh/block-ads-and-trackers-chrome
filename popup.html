@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanWeb Shield Lite</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <img src="icons/icon48.png" alt="Logo" class="logo" />
+      <div class="title-box">
+        <h1>CleanWeb Shield <span class="ver">v2</span></h1>
+        <span id="status-badge" class="badge badge-on">Đang bảo vệ</span>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button type="button" id="tab-home" class="tab active">Trang này</button>
+      <button type="button" id="tab-rules" class="tab">Chặn riêng (<span id="custom-count">0</span>)</button>
+    </nav>
+
+    <section id="panel-home" class="panel">
+      <label class="switch-row" for="toggle-global">
+        <span>Chặn quảng cáo toàn trình duyệt</span>
+        <input type="checkbox" id="toggle-global" checked />
+      </label>
+
+      <label class="switch-row" for="toggle-strip-tracking">
+        <span>Xóa mã theo dõi link (fbclid, utm)</span>
+        <input type="checkbox" id="toggle-strip-tracking" checked />
+      </label>
+
+      <div class="site-card">
+        <div class="site-host" id="current-host">Đang đọc trang...</div>
+        <label class="switch-row compact" for="toggle-site-whitelist">
+          <span>Tạm tắt chặn trên trang này</span>
+          <input type="checkbox" id="toggle-site-whitelist" />
+        </label>
+      </div>
+
+      <button type="button" id="btn-pick-element" class="action-btn">
+        Chọn ẩn phần tử rác (Alt+Shift+X)
+      </button>
+
+      <div id="hidden-actions" class="row-actions hidden">
+        <button type="button" id="btn-undo-hidden" class="secondary-btn">Hoàn tác 1 mục</button>
+        <button type="button" id="btn-reset-hidden" class="secondary-btn danger">
+          Xóa hết (<span id="hidden-count">0</span>)
+        </button>
+      </div>
+
+      <p id="status-msg" class="hint-msg"></p>
+      <p class="footer-note">70+ mạng quảng cáo, pop-under &amp; tracker quốc tế + VN (O(1) DNR, 0% RAM nền).</p>
+    </section>
+
+    <section id="panel-rules" class="panel hidden">
+      <form id="form-add-domain" class="add-form">
+        <input type="text" id="input-domain" placeholder="Nhập tên miền (vd: ads.site.com)" />
+        <button type="submit" class="add-btn">Chặn</button>
+      </form>
+      <button type="button" id="btn-block-current" class="secondary-btn hidden">Chặn nhanh trang đang mở</button>
+      <p id="rule-error" class="error-msg"></p>
+      <ul id="custom-list" class="custom-list"></ul>
+      <p id="custom-empty" class="empty-note">Chưa có tên miền chặn riêng nào.</p>
+    </section>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
