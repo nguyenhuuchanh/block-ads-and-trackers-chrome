@@ -1,6 +1,16 @@
-# CleanWeb Shield Lite
+# Block Ads and Trackers in Chrome (CleanWeb Shield Lite)
 
-Tiện ích Chrome (Manifest V3) chặn quảng cáo, pop-under, xóa mã theo dõi trên đường dẫn và ẩn phần tử rác bằng Shadow DOM — nhẹ, không giữ tiến trình nền nặng.
+Tiện ích Chrome (Manifest V3) chặn quảng cáo, pop-under, xóa mã theo dõi trên đường dẫn và ẩn phần tử rác bằng Shadow DOM — nhẹ, không cần tài khoản, không giữ tiến trình nền nặng.
+
+## What it does
+
+- Blocks common ads, pop-unders, and trackers using lightweight Chrome `declarativeNetRequest` rules (69 domains).
+- Cleans tracking parameters (`utm_*`, `fbclid`, `gclid`, `yclid`, `igshid`, `mc_eid`) from `GET` URLs without touching `POST` form requests.
+- Lets you whitelist sites (including subdomains) and manage hidden elements directly in the popup.
+- Includes an element picker (`Alt + Shift + X`) isolated in a closed Shadow DOM with an iframe click shield and lock-before-hide controls.
+- No account required; all settings, whitelists, and hidden selectors stay locally in your browser.
+
+**Search terms:** block ads and trackers Chrome, ad blocker extension, tracker blocker, privacy extension.
 
 ## Tính năng & bản vá chính (v2.0.1)
 
