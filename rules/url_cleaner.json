@@ -26,6 +26,7 @@
     "condition": {
       "urlFilter": "*",
       "excludedRequestDomains": ["localhost", "127.0.0.1"],
+      "requestMethods": ["get"],
       "resourceTypes": ["main_frame"]
     }
   }

@@ -18,10 +18,10 @@
   --host-bg: rgba(125, 211, 252, 0.14);
   --host-text: #7dd3fc;
   --tab-track: rgba(12, 10, 22, 0.52);
-  --tab-active-bg: linear-gradient(135deg, #fb7185, #f472b6);
-  --btn-bg: linear-gradient(135deg, #fb7185, #f472b6 58%, #c084fc);
-  --btn-hover: linear-gradient(135deg, #ff8799, #f78bc3 58%, #cca0ff);
-  --btn-shadow: 0 8px 20px -6px rgba(251, 113, 133, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  --tab-active-bg: linear-gradient(135deg, #e11d48, #db2777);
+  --btn-bg: linear-gradient(135deg, #e11d48, #db2777 56%, #9333ea);
+  --btn-hover: linear-gradient(135deg, #be123c, #be185d 56%, #7e22ce);
+  --btn-shadow: 0 8px 20px -6px rgba(225, 29, 72, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.34);
   --switch-off: rgba(255, 255, 255, 0.18);
   --switch-on: linear-gradient(135deg, #fb7185, #f472b6);
   --switch-knob: #ffffff;
@@ -49,9 +49,9 @@
 
 @supports (background: linear-gradient(in oklab, white, black)) {
   :root {
-    --tab-active-bg: linear-gradient(135deg in oklab, #fb7185, #f472b6);
-    --btn-bg: linear-gradient(135deg in oklab, #fb7185, #f472b6 56%, #c4b5fd);
-    --btn-hover: linear-gradient(135deg in oklab, #ff8da0, #f792c7 56%, #d2c6ff);
+    --tab-active-bg: linear-gradient(135deg in oklab, #e11d48, #db2777);
+    --btn-bg: linear-gradient(135deg in oklab, #e11d48, #db2777 56%, #9333ea);
+    --btn-hover: linear-gradient(135deg in oklab, #be123c, #be185d 56%, #7e22ce);
     --switch-on: linear-gradient(135deg in oklab, #fb7185, #f472b6);
   }
 }
@@ -109,6 +109,8 @@
 
 body {
   width: 320px;
+  max-width: 100%;
+  overflow-x: hidden;
   font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   background-color: var(--bg-base);
   background-image:
@@ -445,8 +447,36 @@ h1 {
 }
 
 .hint-msg:empty,
-.error-msg:empty {
+.error-msg:empty,
+.sub-note:empty {
   display: none;
+}
+
+.sub-note {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  padding-top: 2px;
+}
+
+.section-label {
+  font-size: 11.3px;
+  font-weight: 700;
+  color: var(--text-sub);
+  padding: 2px 2px 0;
+}
+
+.compact-list {
+  max-height: 118px;
+}
+
+.sel-code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11.1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .footer-note {

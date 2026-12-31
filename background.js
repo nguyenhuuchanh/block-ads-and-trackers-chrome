@@ -27,6 +27,21 @@ const BLOCK_RESOURCE_TYPES = [
   'other',
 ];
 
+const PUBLIC_SUFFIX_BLOCKLIST = new Set([
+  'com.vn', 'net.vn', 'org.vn', 'edu.vn', 'gov.vn', 'int.vn', 'ac.vn',
+  'biz.vn', 'info.vn', 'name.vn', 'pro.vn', 'health.vn', 'io.vn', 'id.vn', 'ai.vn',
+  'co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'me.uk',
+  'com.au', 'net.au', 'org.au', 'edu.au', 'gov.au',
+  'co.jp', 'ne.jp', 'or.jp', 'ac.jp', 'go.jp',
+  'com.sg', 'edu.sg', 'gov.sg', 'net.sg', 'org.sg',
+  'com.tw', 'org.tw', 'edu.tw', 'com.hk', 'edu.hk',
+  'com.cn', 'net.cn', 'org.cn', 'edu.cn',
+  'co.kr', 'or.kr', 'ac.kr', 'com.br', 'org.br',
+  'com.in', 'co.in', 'org.in', 'co.nz', 'org.nz', 'co.za', 'eu.org',
+  'github.io', 'gitlab.io', 'pages.dev', 'workers.dev', 'vercel.app',
+  'netlify.app', 'web.app', 'firebaseapp.com', 'blogspot.com', 'wordpress.com',
+]);
+
 function sanitizeDomain(input) {
   if (!input || typeof input !== 'string') return '';
   let cleaned = input.trim().toLowerCase();
@@ -41,13 +56,39 @@ function sanitizeDomain(input) {
   return cleaned;
 }
 
-function isDomainWhitelisted(host, list) {
+function isPublicSuffix(domain) {
+  const clean = sanitizeDomain(domain);
+  return Boolean(clean && PUBLIC_SUFFIX_BLOCKLIST.has(clean));
+}
+
+function findMatchingWhitelistDomain(host, list) {
   const cleanHost = sanitizeDomain(host);
-  if (!cleanHost || !Array.isArray(list) || list.length === 0) return false;
-  return list.some((raw) => {
+  if (!cleanHost || !Array.isArray(list) || list.length === 0) return '';
+  for (const raw of list) {
     const d = sanitizeDomain(raw);
-    return Boolean(d && (cleanHost === d || cleanHost.endsWith(`.${d}`)));
-  });
+    if (d && (cleanHost === d || cleanHost.endsWith(`.${d}`))) {
+      return d;
+    }
+  }
+  return '';
+}
+
+function isDomainWhitelisted(host, list) {
+  return Boolean(findMatchingWhitelistDomain(host, list));
+}
+
+function removeMatchingWhitelistDomains(host, list) {
+  const cleanHost = sanitizeDomain(host);
+  if (!Array.isArray(list)) return [];
+  if (!cleanHost) return list.map(sanitizeDomain).filter(Boolean);
+  const out = [];
+  for (const raw of list) {
+    const d = sanitizeDomain(raw);
+    if (!d) continue;
+    if (cleanHost === d || cleanHost.endsWith(`.${d}`)) continue;
+    if (!out.includes(d)) out.push(d);
+  }
+  return out;
 }
 
 function buildDynamicRules(whitelistedDomains, customBlockedDomains, globalEnabled) {
@@ -77,7 +118,7 @@ function buildDynamicRules(whitelistedDomains, customBlockedDomains, globalEnabl
   for (const raw of custom) {
     if (customSeen.size >= MAX_CUSTOM_DOMAINS) break;
     const domain = sanitizeDomain(raw);
-    if (!domain || customSeen.has(domain)) continue;
+    if (!domain || isPublicSuffix(domain) || customSeen.has(domain)) continue;
     customSeen.add(domain);
     rules.push({
       id: CUSTOM_BLOCK_RULE_OFFSET + customSeen.size,
@@ -150,7 +191,7 @@ async function queueSync() {
   }
 }
 
-async function updateBadgeForTab(tab, cachedState = null, hostHint = '') {
+async function updateBadgeForTab(tab, cachedState = null) {
   if (!tab?.id || typeof chrome === 'undefined' || !chrome.action?.setBadgeText) return;
   try {
     const state = cachedState || (await chrome.storage.local.get(DEFAULT_STATE));
@@ -159,10 +200,10 @@ async function updateBadgeForTab(tab, cachedState = null, hostHint = '') {
       await chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#64748b' });
       return;
     }
-    let host = sanitizeDomain(hostHint);
-    if (!host && tab.url && /^https?:/.test(tab.url)) {
+    let host = '';
+    if (tab.url && /^https?:/.test(tab.url)) {
       try {
-        host = new URL(tab.url).hostname.toLowerCase().replace(/^www\./, '');
+        host = sanitizeDomain(new URL(tab.url).hostname);
       } catch {
         host = '';
       }
@@ -251,6 +292,13 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
           sendResponse({ ok: false, error: 'Tên miền không hợp lệ (ví dụ: ads.example.com).' });
           return;
         }
+        if (isPublicSuffix(domain)) {
+          sendResponse({
+            ok: false,
+            error: `Không thể chặn đuôi tên miền dùng chung (${domain}) vì sẽ khóa nhiều trang khác.`,
+          });
+          return;
+        }
         try {
           const state = await chrome.storage.local.get(DEFAULT_STATE);
           const list = Array.isArray(state.customBlockedDomains) ? state.customBlockedDomains : [];
@@ -272,22 +320,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
       })();
       return true;
     }
-
-    if (message.type === 'REFRESH_BADGE') {
-      (async () => {
-        if (sender?.tab) await updateBadgeForTab(sender.tab, null, message.host || '');
-        else await updateActiveTabBadge();
-        sendResponse({ ok: true });
-      })();
-      return true;
-    }
   });
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     sanitizeDomain,
+    isPublicSuffix,
+    findMatchingWhitelistDomain,
     isDomainWhitelisted,
+    removeMatchingWhitelistDomains,
     buildDynamicRules,
     WHITELIST_RULE_OFFSET,
     CUSTOM_BLOCK_RULE_OFFSET,

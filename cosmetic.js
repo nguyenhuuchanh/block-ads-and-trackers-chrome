@@ -19,11 +19,23 @@
     '[data-ad-unit]',
   ];
 
+  const SAFE_PICK_ATTRS = [
+    'data-ad-slot',
+    'data-ad-unit',
+    'data-ad',
+    'data-ad-client',
+    'data-banner',
+    'data-widget',
+    'data-testid',
+  ];
+
   const PICKER_CSS = [
-    ':host{all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}',
-    '.box{position:fixed;border:2px solid #ef4444;background:rgba(239,68,68,.16);border-radius:4px;box-sizing:border-box;pointer-events:none;display:none}',
-    '.hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:7px 10px;background:#0f172a;color:#f8fafc;border:1px solid #ef4444;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.48);pointer-events:auto;font-size:12px}',
-    '.sel{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fca5a5;font-family:ui-monospace,Consolas,monospace;font-size:11px;padding:2px 6px;background:#1e293b;border-radius:5px}',
+    ':host{all:initial !important;display:block !important;position:fixed !important;inset:0 !important;width:100vw !important;height:100vh !important;pointer-events:none !important;z-index:2147483647 !important;visibility:visible !important;opacity:1 !important;transform:none !important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif !important}',
+    '.shield{position:fixed;inset:0;width:100vw;height:100vh;background:transparent;pointer-events:auto;cursor:crosshair;z-index:1}',
+    '.box{position:fixed;border:2px solid #ef4444;background:rgba(239,68,68,.16);border-radius:4px;box-sizing:border-box;pointer-events:none;display:none;z-index:2}',
+    '.box.locked{border-color:#f59e0b;background:rgba(245,158,11,.18);box-shadow:0 0 0 2px rgba(245,158,11,.32)}',
+    '.hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:7px 10px;background:#0f172a;color:#f8fafc;border:1px solid #ef4444;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.48);pointer-events:auto;font-size:12px;z-index:3}',
+    '.sel{max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fca5a5;font-family:ui-monospace,Consolas,monospace;font-size:11px;padding:2px 6px;background:#1e293b;border-radius:5px}',
     '.cnt{font-size:11px;color:#cbd5e1;white-space:nowrap}',
     '.btn{border:1px solid #334155;background:#1e293b;color:#f1f5f9;border-radius:6px;padding:4px 8px;font-size:11.5px;cursor:pointer}',
     '.btn:hover:not(:disabled){background:#334155}',
@@ -32,38 +44,61 @@
     '.hide:hover:not(:disabled){background:#dc2626}',
   ].join('');
 
-  const host = (location.hostname || '').toLowerCase().replace(/^www\./, '');
+  function sanitizeDomain(input) {
+    if (!input || typeof input !== 'string') return '';
+    let cleaned = input.trim().toLowerCase();
+    cleaned = cleaned.replace(/^https?:\/\//, '');
+    cleaned = cleaned.split(/[/?#]/)[0];
+    cleaned = cleaned.split(':')[0];
+    cleaned = cleaned.replace(/^www\./, '').replace(/\.$/, '').trim();
+    if (!cleaned || cleaned.length > 253) return '';
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/.test(cleaned)) {
+      return '';
+    }
+    return cleaned;
+  }
+
+  const rawHost = (location.hostname || '').toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
+  const cleanHost = sanitizeDomain(rawHost);
+  const storageHost = cleanHost || rawHost;
+
   let pickerActive = false;
+  let selectionLocked = false;
   let pickerHost = null;
+  let pickerShield = null;
   let highlightBox = null;
   let selPreview = null;
   let countLabel = null;
   let btnHide = null;
   let btnParent = null;
   let btnChild = null;
+  let btnUnlock = null;
   let selectedEl = null;
   let childStack = [];
   let currentSelector = '';
+  let currentAllowed = true;
 
-  function isDomainWhitelisted(targetHost, list) {
-    if (!targetHost || !Array.isArray(list) || list.length === 0) return false;
+  function isDomainWhitelisted(targetCleanHost, list) {
+    if (!targetCleanHost || !Array.isArray(list) || list.length === 0) return false;
     return list.some((raw) => {
-      const d = String(raw || '').trim().toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
-      return Boolean(d && (targetHost === d || targetHost.endsWith(`.${d}`)));
+      const d = sanitizeDomain(raw);
+      return Boolean(d && (targetCleanHost === d || targetCleanHost.endsWith(`.${d}`)));
     });
   }
 
   function applyCosmeticCss(state) {
     let styleEl = document.getElementById(STYLE_ID);
     const enabled = Boolean(state.globalEnabled);
-    const whitelisted = isDomainWhitelisted(host, state.whitelistedDomains);
+    const whitelisted = isDomainWhitelisted(cleanHost, state.whitelistedDomains);
+    currentAllowed = enabled && !whitelisted;
 
-    if (!enabled || whitelisted) {
+    if (!currentAllowed) {
+      if (pickerActive) stopPicker();
       styleEl?.remove();
       return;
     }
 
-    const customSelectors = ((state.hiddenSelectorsByDomain && state.hiddenSelectorsByDomain[host]) || []).filter(
+    const customSelectors = ((state.hiddenSelectorsByDomain && state.hiddenSelectorsByDomain[storageHost]) || []).filter(
       (sel) => {
         if (!sel || typeof sel !== 'string' || /[{}]/.test(sel)) return false;
         try {
@@ -74,9 +109,9 @@
         }
       }
     );
-    const rules = [`:is(${GENERIC_AD_SELECTORS.join(',')}) { display: none !important; }`];
+    const rules = [`:is(${GENERIC_AD_SELECTORS.join(',')}):not(html):not(body) { display: none !important; }`];
     if (customSelectors.length > 0) {
-      rules.push(`${customSelectors.join(', ')} { display: none !important; }`);
+      rules.push(`:is(${customSelectors.join(', ')}):not(html):not(body) { display: none !important; }`);
     }
 
     if (!styleEl) {
@@ -96,90 +131,138 @@
         hiddenSelectorsByDomain: {},
       });
       applyCosmeticCss(state);
-      if (host && chrome?.runtime?.sendMessage) {
-        await chrome.runtime.sendMessage({ type: 'REFRESH_BADGE', host });
-      }
     } catch {
       // Ignore context invalidation after reload
     }
   }
 
-  function isPickerNode(target) {
-    return Boolean(pickerHost && (target === pickerHost || pickerHost.contains(target)));
-  }
-
   function isSafeTarget(el) {
     if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
     if (el === document.documentElement || el === document.body || el.id === PICKER_HOST_ID) return false;
+    const tag = (el.tagName || '').toLowerCase();
+    if (tag === 'html' || tag === 'body' || tag === 'head') return false;
     const rect = el.getBoundingClientRect();
     const vpArea = Math.max(1, window.innerWidth * window.innerHeight);
     if (rect.width * rect.height > vpArea * 0.8) return false;
     return true;
   }
 
+  function escAttr(val) {
+    return String(val).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  }
+
+  function tryCandidateSelector(sel) {
+    if (!sel) return null;
+    try {
+      const matches = Array.from(document.querySelectorAll(sel));
+      if (matches.length === 0 || matches.length > 20) return null;
+      const vpArea = Math.max(1, window.innerWidth * window.innerHeight);
+      for (const m of matches) {
+        if (m === document.body || m === document.documentElement) return null;
+        const r = m.getBoundingClientRect();
+        if (r.width * r.height > vpArea * 0.8) return null;
+      }
+      return { selector: sel, matchCount: matches.length };
+    } catch {
+      return null;
+    }
+  }
+
+  function getStableClasses(el) {
+    if (!el.classList || el.classList.length === 0) return [];
+    return Array.from(el.classList)
+      .filter((c) => c && !c.startsWith('cwsl-') && /^[A-Za-z][A-Za-z0-9_-]*$/.test(c))
+      .slice(0, 2);
+  }
+
   function buildSelector(el) {
     if (!isSafeTarget(el)) return { selector: '', matchCount: 0 };
+
     if (el.id && /^[A-Za-z][A-Za-z0-9_-]*$/.test(el.id)) {
-      const idSel = `#${CSS.escape(el.id)}`;
-      try {
-        return { selector: idSel, matchCount: document.querySelectorAll(idSel).length };
-      } catch {
-        return { selector: '', matchCount: 0 };
+      const res = tryCandidateSelector(`#${CSS.escape(el.id)}`);
+      if (res) return res;
+    }
+
+    const tag = el.tagName.toLowerCase();
+
+    for (const attr of SAFE_PICK_ATTRS) {
+      const val = (el.getAttribute(attr) || '').trim();
+      if (val && val.length <= 80 && !/[\r\n{}]/.test(val)) {
+        const res = tryCandidateSelector(`${tag}[${attr}="${escAttr(val)}"]`);
+        if (res) return res;
       }
     }
 
-    const parts = [];
-    let cur = el;
+    if (tag === 'iframe') {
+      const src = (el.getAttribute('src') || '').trim();
+      if (src && !/^about:/i.test(src)) {
+        try {
+          const u = new URL(src, `https://${rawHost || 'example.invalid'}/`);
+          if (u.hostname && u.hostname !== rawHost && u.hostname !== 'example.invalid') {
+            const byHost = tryCandidateSelector(`iframe[src*="${escAttr(u.hostname)}"]`);
+            if (byHost) return byHost;
+          }
+          if (u.pathname && u.pathname.length > 1) {
+            const slice = u.pathname.slice(0, 48);
+            const byPath = tryCandidateSelector(`iframe[src*="${escAttr(slice)}"]`);
+            if (byPath) return byPath;
+          }
+        } catch {
+          // Ignore malformed iframe src
+        }
+      }
+      const nameAttr = (el.getAttribute('name') || el.getAttribute('title') || '').trim();
+      if (nameAttr && nameAttr.length <= 64 && !/[\r\n{}]/.test(nameAttr)) {
+        const attrKey = el.getAttribute('name') ? 'name' : 'title';
+        const byName = tryCandidateSelector(`iframe[${attrKey}="${escAttr(nameAttr)}"]`);
+        if (byName) return byName;
+      }
+    }
+
+    // Require stable classes on target element itself — NEVER fall back to positional :nth-of-type!
+    const targetClasses = getStableClasses(el);
+    if (targetClasses.length === 0) {
+      return { selector: '', matchCount: 0 };
+    }
+
+    const leafPart = `${tag}.${targetClasses.map((c) => CSS.escape(c)).join('.')}`;
+    const directLeaf = tryCandidateSelector(leafPart);
+    if (directLeaf && directLeaf.matchCount <= 3) {
+      return directLeaf;
+    }
+
+    const parts = [leafPart];
+    let cur = el.parentElement;
     let depth = 0;
+    let best = directLeaf;
     while (
       cur &&
       cur.nodeType === Node.ELEMENT_NODE &&
       cur !== document.body &&
       cur !== document.documentElement &&
-      depth < 5
+      depth < 4
     ) {
-      if (cur !== el && cur.id && /^[A-Za-z][A-Za-z0-9_-]*$/.test(cur.id)) {
+      if (cur.id && /^[A-Za-z][A-Za-z0-9_-]*$/.test(cur.id)) {
         parts.unshift(`#${CSS.escape(cur.id)}`);
+        const cand = tryCandidateSelector(parts.join(' > '));
+        if (cand) return cand;
         break;
       }
-      const tag = cur.tagName.toLowerCase();
-      let part = tag;
-      let hasUniqueClass = false;
-      if (cur.classList && cur.classList.length > 0) {
-        const cleanClasses = Array.from(cur.classList)
-          .filter((c) => c && !c.startsWith('cwsl-') && /^[A-Za-z0-9_-]+$/.test(c))
-          .slice(0, 2);
-        if (cleanClasses.length > 0) {
-          part += '.' + cleanClasses.map((c) => CSS.escape(c)).join('.');
-          if (cur.parentElement) {
-            try {
-              hasUniqueClass = cur.parentElement.querySelectorAll(`:scope > ${part}`).length === 1;
-            } catch {
-              hasUniqueClass = false;
-            }
-          }
-        }
+      const pTag = cur.tagName.toLowerCase();
+      const pClasses = getStableClasses(cur);
+      parts.unshift(
+        pClasses.length > 0 ? `${pTag}.${pClasses.map((c) => CSS.escape(c)).join('.')}` : pTag
+      );
+      const cand = tryCandidateSelector(parts.join(' > '));
+      if (cand) {
+        best = cand;
+        if (cand.matchCount === 1) return cand;
       }
-      if (!hasUniqueClass && cur.parentElement) {
-        const sameTag = Array.from(cur.parentElement.children).filter((c) => c.tagName === cur.tagName);
-        if (sameTag.length > 1) {
-          part += `:nth-of-type(${sameTag.indexOf(cur) + 1})`;
-        }
-      }
-      parts.unshift(part);
       cur = cur.parentElement;
       depth += 1;
     }
 
-    const selector = parts.join(' > ');
-    if (!selector) return { selector: '', matchCount: 0 };
-    try {
-      const matchCount = document.querySelectorAll(selector).length;
-      if (matchCount === 0 || matchCount > 20) return { selector: '', matchCount };
-      return { selector, matchCount };
-    } catch {
-      return { selector: '', matchCount: 0 };
-    }
+    return best || { selector: '', matchCount: 0 };
   }
 
   function updateHighlight() {
@@ -189,10 +272,32 @@
     }
     const r = selectedEl.getBoundingClientRect();
     highlightBox.style.display = 'block';
+    highlightBox.classList.toggle('locked', selectionLocked);
     highlightBox.style.left = `${r.left}px`;
     highlightBox.style.top = `${r.top}px`;
     highlightBox.style.width = `${Math.max(0, r.width)}px`;
     highlightBox.style.height = `${Math.max(0, r.height)}px`;
+  }
+
+  function updateHudStatus() {
+    if (!selPreview || !countLabel || !btnHide) return;
+    if (!selectedEl) {
+      selPreview.textContent = 'Bấm vào quảng cáo để khóa chọn…';
+      countLabel.textContent = '';
+      btnHide.disabled = true;
+      if (btnUnlock) btnUnlock.disabled = true;
+      return;
+    }
+    selPreview.textContent = currentSelector || 'Không có id/class ổn định (dùng ↑ Cha)';
+    if (currentSelector) {
+      countLabel.textContent = `${selectionLocked ? 'Đã khóa · ' : ''}Khớp ${
+        tryCandidateSelector(currentSelector)?.matchCount || 1
+      }`;
+    } else {
+      countLabel.textContent = 'Không an toàn';
+    }
+    btnHide.disabled = !currentSelector;
+    if (btnUnlock) btnUnlock.disabled = !selectionLocked;
   }
 
   function setSelectedElement(el, resetStack = true) {
@@ -200,24 +305,27 @@
     if (el === document.documentElement || el === document.body) return;
     if (resetStack) childStack = [];
     selectedEl = el;
-    const { selector, matchCount } = buildSelector(el);
+    const { selector } = buildSelector(el);
     currentSelector = selector;
-    selPreview.textContent = selector || 'Quá rộng / không an toàn';
-    countLabel.textContent = selector ? `Khớp ${matchCount}` : 'Đã khóa';
-    btnHide.disabled = !selector;
-    btnParent.disabled = !el.parentElement || el.parentElement === document.body || el.parentElement === document.documentElement;
+    btnParent.disabled =
+      !el.parentElement ||
+      el.parentElement === document.body ||
+      el.parentElement === document.documentElement;
     btnChild.disabled = childStack.length === 0;
+    updateHudStatus();
     updateHighlight();
   }
 
   function stepParent() {
     if (!selectedEl || !selectedEl.parentElement || selectedEl.parentElement === document.body) return;
+    selectionLocked = true;
     childStack.push(selectedEl);
     setSelectedElement(selectedEl.parentElement, false);
   }
 
   function stepChild() {
     if (childStack.length === 0) return;
+    selectionLocked = true;
     const next = childStack.pop();
     if (next && next.isConnected) setSelectedElement(next, false);
   }
@@ -225,14 +333,14 @@
   async function commitHide() {
     const sel = currentSelector;
     stopPicker();
-    if (!sel) return;
+    if (!sel || !storageHost) return;
     try {
       const res = await chrome.storage.local.get({ hiddenSelectorsByDomain: {} });
       const map = res.hiddenSelectorsByDomain || {};
-      const list = Array.isArray(map[host]) ? map[host] : [];
+      const list = Array.isArray(map[storageHost]) ? map[storageHost] : [];
       if (!list.includes(sel)) {
         list.push(sel);
-        map[host] = list.slice(-50);
+        map[storageHost] = list.slice(-50);
         await chrome.storage.local.set({ hiddenSelectorsByDomain: map });
       }
     } catch {
@@ -240,23 +348,79 @@
     }
   }
 
-  function onMouseOver(e) {
-    if (!pickerActive) return;
-    if (e.composedPath().includes(pickerHost) || isPickerNode(e.target)) return;
-    setSelectedElement(e.target, true);
+  function elementUnderPoint(clientX, clientY) {
+    if (!pickerShield || typeof document.elementFromPoint !== 'function') return null;
+    pickerShield.style.pointerEvents = 'none';
+    let el = null;
+    try {
+      el = document.elementFromPoint(clientX, clientY);
+    } finally {
+      pickerShield.style.pointerEvents = 'auto';
+    }
+    if (!el || el === pickerHost || (pickerHost && pickerHost.contains(el))) return null;
+    return el;
   }
 
-  function onPickerClick(e) {
-    if (!pickerActive) return;
-    if (e.composedPath().includes(pickerHost)) return;
+  function swallowEvent(e) {
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
-    // Preserve explicit parent/child selection made with ArrowUp/ArrowDown or HUD buttons.
-    if (!selectedEl) {
-      setSelectedElement(e.target, true);
+  }
+
+  function onShieldMove(e) {
+    if (!pickerActive || selectionLocked) return;
+    const el = elementUnderPoint(e.clientX, e.clientY);
+    if (el && el !== selectedEl) {
+      setSelectedElement(el, true);
     }
-    if (currentSelector) commitHide();
+  }
+
+  function onShieldClick(e) {
+    if (!pickerActive) return;
+    swallowEvent(e);
+    const el = elementUnderPoint(e.clientX, e.clientY);
+    if (el && el !== document.body && el !== document.documentElement) {
+      selectionLocked = true;
+      setSelectedElement(el, true);
+    } else if (selectedEl) {
+      selectionLocked = true;
+      updateHudStatus();
+      updateHighlight();
+    }
+  }
+
+  function onShieldWheel(e) {
+    if (!pickerActive) return;
+    e.preventDefault();
+    if (e.altKey) {
+      if (e.deltaY < 0) stepParent();
+      else stepChild();
+      return;
+    }
+    const dx = Number(e.deltaX) || 0;
+    const dy = Number(e.deltaY) || 0;
+    const target = elementUnderPoint(e.clientX, e.clientY);
+    let scrolled = false;
+    if (target && typeof window.getComputedStyle === 'function') {
+      let cur = target;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        const st = window.getComputedStyle(cur);
+        const oy = st?.overflowY;
+        if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') && cur.scrollHeight > cur.clientHeight + 1) {
+          const prev = cur.scrollTop;
+          cur.scrollTop += dy;
+          if (cur.scrollTop !== prev) {
+            scrolled = true;
+            break;
+          }
+        }
+        cur = cur.parentElement;
+      }
+    }
+    if (!scrolled && typeof window.scrollBy === 'function') {
+      window.scrollBy(dx, dy);
+    }
+    updateHighlight();
   }
 
   function onKeyDown(e) {
@@ -276,15 +440,9 @@
     }
   }
 
-  function onWheel(e) {
-    if (!pickerActive || !e.altKey) return;
-    e.preventDefault();
-    if (e.deltaY < 0) stepParent();
-    else stepChild();
-  }
-
   function stopPicker() {
     pickerActive = false;
+    selectionLocked = false;
     selectedEl = null;
     childStack = [];
     currentSelector = '';
@@ -292,30 +450,57 @@
       pickerHost.remove();
       pickerHost = null;
     }
+    pickerShield = null;
     highlightBox = null;
     selPreview = null;
     countLabel = null;
     btnHide = null;
     btnParent = null;
     btnChild = null;
-    document.removeEventListener('mouseover', onMouseOver, true);
-    document.removeEventListener('click', onPickerClick, true);
+    btnUnlock = null;
     document.removeEventListener('keydown', onKeyDown, true);
-    document.removeEventListener('wheel', onWheel, { capture: true });
     window.removeEventListener('scroll', updateHighlight, true);
     window.removeEventListener('resize', updateHighlight, true);
   }
 
+  function applyHostIsolationStyles(el) {
+    const props = [
+      ['display', 'block'],
+      ['position', 'fixed'],
+      ['inset', '0px'],
+      ['width', '100vw'],
+      ['height', '100vh'],
+      ['pointer-events', 'none'],
+      ['z-index', '2147483647'],
+      ['visibility', 'visible'],
+      ['opacity', '1'],
+    ];
+    for (const [k, v] of props) {
+      el.style.setProperty(k, v, 'important');
+    }
+  }
+
   function startPicker() {
-    if (pickerActive) return;
+    if (pickerActive || !currentAllowed) return false;
     pickerActive = true;
+    selectionLocked = false;
 
     pickerHost = document.createElement('div');
     pickerHost.id = PICKER_HOST_ID;
-    const shadow = pickerHost.attachShadow({ mode: 'open' });
+    applyHostIsolationStyles(pickerHost);
+    const shadow = pickerHost.attachShadow({ mode: 'closed' });
 
     const style = document.createElement('style');
     style.textContent = PICKER_CSS;
+
+    pickerShield = document.createElement('div');
+    pickerShield.className = 'shield';
+    for (const evt of ['mousedown', 'pointerdown', 'mouseup', 'pointerup', 'auxclick', 'contextmenu']) {
+      pickerShield.addEventListener(evt, swallowEvent);
+    }
+    pickerShield.addEventListener('mousemove', onShieldMove);
+    pickerShield.addEventListener('click', onShieldClick);
+    pickerShield.addEventListener('wheel', onShieldWheel, { passive: false });
 
     highlightBox = document.createElement('div');
     highlightBox.className = 'box';
@@ -325,7 +510,7 @@
 
     selPreview = document.createElement('span');
     selPreview.className = 'sel';
-    selPreview.textContent = 'Di chuột vào quảng cáo…';
+    selPreview.textContent = 'Bấm vào quảng cáo để khóa chọn…';
 
     countLabel = document.createElement('span');
     countLabel.className = 'cnt';
@@ -351,6 +536,18 @@
       stepChild();
     });
 
+    btnUnlock = document.createElement('button');
+    btnUnlock.type = 'button';
+    btnUnlock.className = 'btn';
+    btnUnlock.textContent = 'Chọn lại';
+    btnUnlock.disabled = true;
+    btnUnlock.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectionLocked = false;
+      updateHudStatus();
+      updateHighlight();
+    });
+
     btnHide = document.createElement('button');
     btnHide.type = 'button';
     btnHide.className = 'btn hide';
@@ -370,23 +567,40 @@
       stopPicker();
     });
 
-    hud.append(selPreview, countLabel, btnParent, btnChild, btnHide, btnCancel);
-    shadow.append(style, highlightBox, hud);
+    hud.append(selPreview, countLabel, btnParent, btnChild, btnUnlock, btnHide, btnCancel);
+    shadow.append(style, pickerShield, highlightBox, hud);
     (document.body || document.documentElement).appendChild(pickerHost);
 
-    document.addEventListener('mouseover', onMouseOver, true);
-    document.addEventListener('click', onPickerClick, true);
     document.addEventListener('keydown', onKeyDown, true);
-    document.addEventListener('wheel', onWheel, { capture: true, passive: false });
     window.addEventListener('scroll', updateHighlight, true);
     window.addEventListener('resize', updateHighlight, true);
+    return true;
   }
 
   chrome.runtime?.onMessage?.addListener((message, _sender, sendResponse) => {
     if (!message || !message.type) return;
     if (message.type === 'START_PICKER') {
-      startPicker();
-      sendResponse({ ok: true });
+      (async () => {
+        try {
+          if (chrome?.storage?.local) {
+            const state = await chrome.storage.local.get({
+              globalEnabled: true,
+              whitelistedDomains: [],
+            });
+            currentAllowed =
+              Boolean(state.globalEnabled) && !isDomainWhitelisted(cleanHost, state.whitelistedDomains);
+          }
+        } catch {
+          // Keep last known currentAllowed
+        }
+        if (!currentAllowed) {
+          sendResponse({ ok: false, error: 'Đang tạm tắt hoặc bỏ qua trang này.' });
+          return;
+        }
+        const started = startPicker();
+        sendResponse({ ok: Boolean(started || pickerActive) });
+      })();
+      return true;
     }
   });
 

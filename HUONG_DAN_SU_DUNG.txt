@@ -1,20 +1,23 @@
-CLEANWEB SHIELD LITE v2.0.0 — HƯỚNG DẪN SỬ DỤNG
+CLEANWEB SHIELD LITE v2.0.1 — HƯỚNG DẪN SỬ DỤNG
 =================================================
 
 1. Cập nhật / Cài đặt trong Chrome:
    - Mở chrome://extensions (bật Chế độ nhà phát triển).
-   - Nếu đã cài: bấm Tải lại (↻) → phiên bản lên 2.0.0.
-   - Nếu cài mới: bấm "Tải tiện ích đã giải nén" và chọn đúng thư mục:
-     thư mục cleanweb-shield-lite vừa tải về (thư mục chứa manifest.json)
+   - Nếu đã cài: bấm Tải lại (↻) → phiên bản lên 2.0.1.
+   - Nếu cài mới: bấm "Tải tiện ích đã giải nén" và chọn thư mục cleanweb-shield-lite
+     (thư mục chứa tệp manifest.json). Khi đóng gói ZIP để chia sẻ, không đính kèm thư mục _metadata.
    - Bấm F5 trên các tab đang mở để áp dụng bản mới.
 
-2. Tính năng mới v2.0.0 (lấy cảm hứng từ uBlock Origin Lite & ABPVN):
-   - Bộ lọc O(1) requestDomains nén gọn (18 KB → ~3 KB), mở rộng 70+ mạng quảng cáo,
-     pop-under (chặn cả tab bật lên main_frame) và tracker quốc tế + Việt Nam
-     (không làm vỡ ảnh Kenh14/CafeF/GenK/Soha).
-   - Tự động xóa mã theo dõi trên link (utm_*, fbclid, gclid, yclid, igshid, mc_eid).
-   - Công cụ chọn ẩn phần tử rác bằng Shadow DOM (Alt+Shift+X):
-     xem trước selector & số phần tử khớp, bấm ↑ Cha / ↓ Con (hoặc phím mũi tên / Alt+cuộn chuột),
-     Enter để ẩn, Esc để hủy. Hỗ trợ Hoàn tác 1 mục hoặc Xóa hết.
-   - Huy hiệu trạng thái trực tiếp trên icon: OFF (đang tắt), WL (đang bỏ qua trang này).
-   - Không còn chèn cosmetic.css tĩnh trên tab bình thường (0 byte CSS thừa).
+2. Tính năng & sửa lỗi v2.0.1:
+   - Bộ lọc DNR gọn nhẹ chặn 69 mạng quảng cáo, pop-under (cả tab bật lên main_frame)
+     và tracker quốc tế + Việt Nam (yêu cầu Chrome 105+).
+   - Tự động xóa mã theo dõi trên link truy cập GET (utm_*, fbclid, gclid, yclid, igshid, mc_eid),
+     giữ nguyên các biểu mẫu POST.
+   - Công cụ chọn ẩn phần tử rác bằng Shadow DOM khép kín (Alt+Shift+X):
+     • Có màn chắn trong suốt nên bấm chọn quảng cáo trong iframe không bị mở nhầm tab quảng cáo.
+     • Quy trình 2 bước an toàn: bấm chuột lần 1 để KHÓA phần tử (dùng ↑ Cha / ↓ Con / Chọn lại),
+       sau đó bấm nút "Ẩn" (hoặc Enter) để lưu.
+     • Chỉ nhận phần tử có id/class/thuộc tính ổn định (không dùng vị trí :nth-of-type dễ ẩn nhầm trang khác),
+       và hiện danh sách từng bộ chọn trong popup để xóa lẻ bất kỳ lúc nào.
+   - Tab Quản lý hỗ trợ chặn riêng (tự từ chối đuôi tên miền công cộng như com.vn, xác nhận 2 bước khi
+     chặn nhanh) và quản lý danh sách trang đang bỏ qua (kể cả gỡ tên miền cha từ tên miền phụ).
