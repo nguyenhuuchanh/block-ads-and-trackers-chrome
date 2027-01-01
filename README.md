@@ -2,6 +2,16 @@
 
 Tiện ích Chrome (Manifest V3) chặn quảng cáo, pop-under, xóa mã theo dõi trên đường dẫn và ẩn phần tử rác bằng Shadow DOM — nhẹ, không cần tài khoản, không giữ tiến trình nền nặng.
 
+## Giao diện thực tế
+
+<p align="center">
+  <img src="docs/images/popup-home.png" alt="Popup CleanWeb Shield Lite — tab Trang này" width="320" />
+  &nbsp;&nbsp;
+  <img src="docs/images/popup-rules.png" alt="Popup CleanWeb Shield Lite — tab Quản lý" width="320" />
+</p>
+
+*Ảnh chụp trực tiếp từ popup chạy trong Chrome trên dữ liệu tên miền mẫu (`example.com`, `ads.example.net`, `docs.example.com`).*
+
 ## What it does
 
 - Blocks common ads, pop-unders, and trackers using lightweight Chrome `declarativeNetRequest` rules (69 domains).
