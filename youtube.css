@@ -1,0 +1,42 @@
+/* CleanWeb Shield Lite v3.0 — YouTube Ad Shield CSS
+ * Strictly gated by html[data-cwsl-yt="1"] so toggling off or whitelisting YouTube restores native DOM instantly.
+ * NEVER hides .html5-video-player, <video>, skip buttons, or tp-yt-paper-dialog.
+ */
+
+html[data-cwsl-yt="1"] ytd-ad-slot-renderer,
+html[data-cwsl-yt="1"] ytd-in-feed-ad-layout-renderer,
+html[data-cwsl-yt="1"] ytd-promoted-sparkles-web-renderer,
+html[data-cwsl-yt="1"] ytd-promoted-sparkles-text-search-renderer,
+html[data-cwsl-yt="1"] ytd-promoted-video-renderer,
+html[data-cwsl-yt="1"] ytd-display-ad-renderer,
+html[data-cwsl-yt="1"] ytd-action-companion-ad-renderer,
+html[data-cwsl-yt="1"] ytd-companion-slot-renderer,
+html[data-cwsl-yt="1"] ytd-compact-promoted-video-renderer,
+html[data-cwsl-yt="1"] ytd-video-masthead-ad-v3-renderer,
+html[data-cwsl-yt="1"] ytd-primetime-promo-renderer,
+html[data-cwsl-yt="1"] ytd-banner-promo-renderer,
+html[data-cwsl-yt="1"] ytd-statement-banner-renderer,
+html[data-cwsl-yt="1"] ytd-brand-video-shelf-renderer,
+html[data-cwsl-yt="1"] ytd-player-legacy-desktop-watch-ads-renderer,
+html[data-cwsl-yt="1"] ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"],
+html[data-cwsl-yt="1"] #masthead-ad,
+html[data-cwsl-yt="1"] #player-ads,
+html[data-cwsl-yt="1"] yt-mealbar-promo-renderer,
+html[data-cwsl-yt="1"] ytm-promoted-sparkles-web-renderer,
+html[data-cwsl-yt="1"] ad-slot-renderer,
+html[data-cwsl-yt="1"] ytd-merch-shelf-renderer,
+html[data-cwsl-yt="1"] ytd-rich-item-renderer:has(ytd-ad-slot-renderer),
+html[data-cwsl-yt="1"] ytd-rich-section-renderer:has(ytd-statement-banner-renderer, ytd-brand-video-shelf-renderer),
+html[data-cwsl-yt="1"] ytd-reel-video-renderer:has(ytd-ad-slot-renderer),
+html[data-cwsl-yt="1"] .ytp-ad-overlay-container,
+html[data-cwsl-yt="1"] .ytp-ad-image-overlay,
+html[data-cwsl-yt="1"] .ytp-ad-text-overlay,
+html[data-cwsl-yt="1"] .ytp-featured-product {
+  display: none !important;
+}
+
+/* Hide video frame briefly only while an ad clip is being fast-forwarded/skipped */
+html[data-cwsl-yt="1"] .html5-video-player.ad-showing video,
+html[data-cwsl-yt="1"] .html5-video-player.ad-interrupting video {
+  opacity: 0 !important;
+}

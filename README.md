@@ -14,25 +14,23 @@ Tiện ích Chrome (Manifest V3) chặn quảng cáo, pop-under, xóa mã theo d
 
 ## What it does
 
-- Blocks common ads, pop-unders, and trackers using lightweight Chrome `declarativeNetRequest` rules (69 domains).
+- Blocks common ads, pop-unders, and trackers using lightweight Chrome `declarativeNetRequest` rules (99 domains).
+- Includes a 2-layer silent YouTube ad shield (`youtube-main.js` MAIN-world pruning + DOM fallback) with zero in-page toast overlays and honest per-video-ad counting.
 - Cleans tracking parameters (`utm_*`, `fbclid`, `gclid`, `yclid`, `igshid`, `mc_eid`) from `GET` URLs without touching `POST` form requests.
-- Lets you whitelist sites (including subdomains) and manage hidden elements directly in the popup.
-- Includes an element picker (`Alt + Shift + X`) isolated in a closed Shadow DOM with an iframe click shield and lock-before-hide controls.
+- Includes Element Zapper (instant remove + `Ctrl+Z` undo) and Element Picker (`Alt + Shift + X`) isolated in a closed Shadow DOM.
 - No account required; all settings, whitelists, and hidden selectors stay locally in your browser.
 
 **Search terms:** block ads and trackers Chrome, ad blocker extension, tracker blocker, privacy extension.
 
-## Tính năng & bản vá chính (v2.0.1)
+## Tính năng & bản vá chính (v4.0.2)
 
-- Bộ lọc `declarativeNetRequest` gọn nhẹ gồm **69 tên miền** quảng cáo, pop-under và tracker phổ biến (`minimum_chrome_version: "105"`).
-- Tự động xóa tham số theo dõi trên URL **chỉ với yêu cầu `GET`** (`utm_*`, `fbclid`, `gclid`, `yclid`, `igshid`, `mc_eid`), không động vào biểu mẫu `POST`.
-- Công cụ chọn ẩn phần tử rác (`Alt + Shift + X`):
-  - Cô lập bằng Shadow DOM đóng (`mode: 'closed'`) kèm `!important` chống CSS phá trang (như `div:empty{display:none}`).
-  - Màng chắn toàn màn hình chặn click lọt vào quảng cáo trong `<iframe>` (vẫn chuyển tiếp thao tác cuộn chuột).
-  - Bấm lần 1 để **khóa lựa chọn**, sau đó mới bấm **Ẩn** (có nút **Chọn lại**, **↑ Cha**, **↓ Con**) tránh ẩn nhầm phần tử khác khi rê chuột lên thanh công cụ.
-  - Từ chối tạo bộ chọn theo vị trí (`:nth-of-type`) và luôn loại trừ `html`/`body` (`:not(html):not(body)`) để giảm rủi ro ẩn nhầm nội dung thật.
-  - Không cho mở công cụ chọn khi đang tắt chặn hoặc trên trang nằm trong whitelist.
-- Quản lý rõ ràng trong popup: xóa từng bộ chọn đã ẩn (`#hidden-list`), quản lý & gỡ đúng tên miền cha khi tắt whitelist từ tên miền phụ, khóa công tắc với địa chỉ không hỗ trợ (`localhost`, tên miền có `_`), từ chối hậu tố công cộng phổ biến (như `com.vn`) và thêm bước xác nhận 2 lần khi chặn nhanh.
+- Bộ lọc `declarativeNetRequest` gọn nhẹ gồm **99 tên miền** quảng cáo, pop-under và tracker phổ biến (`minimum_chrome_version: "111"`).
+- **Lá chắn YouTube 2 tầng hoạt động im lặng** (không hiện thông báo đè lên video):
+  - Tầng 1 (`youtube-main.js`, `MAIN` world): làm sạch `adPlacements`, `playerAds`, `adSlots`, `adBreakHeartbeatParams` ngay từ sớm và bảo vệ khóa đóng băng; **chỉ cộng 1 lượt thật cho mỗi video đang xem** khi thực sự có mảng quảng cáo video bị loại bỏ (không đếm vống gói heartbeat ngầm hay video gợi ý cột bên).
+  - Tầng 2 (`youtube.css` + `youtube.js`): ẩn banner/in-feed/overlay và dự phòng tắt tiếng, tua nhanh 16×, tự bấm Bỏ qua & lướt Shorts nếu quảng cáo vẫn lọt qua; trả lại âm lượng/tốc độ gốc ngay khi hết QC.
+- **Tia xóa nhanh (Element Zapper)** (`Ctrl+Z` hoàn tác, `Esc` thoát) đặt cạnh nút **Ẩn vĩnh viễn** (`Alt + Shift + X`), hoàn toàn cô lập trong Shadow DOM đóng.
+- **Gia cố bảo mật (`v4.0.1`):** kiểm tra fail-closed nguồn gửi `YT_AD_SKIPPED` kèm giới hạn nhịp `1200ms`/tab và hàng đợi cộng dồn; lọc chặt bộ chọn CSS tùy chỉnh (chặn `/*`, `*/`, `;`, `{`, `}`); sửa lỗi `Alt + lăn chuột` trong Zapper; bọc `try/catch` hoàn nguyên trạng thái khi lưu bộ nhớ lỗi; hỗ trợ tên miền punycode (IDN).
+- **Giao diện popup mới:** vòng công tắc khiên trung tâm, 2 ô thống kê (`QC YouTube đã lướt` + ước tính `Tiết kiệm`) và thanh tab trượt mượt.
 
 ## Cài đặt
 

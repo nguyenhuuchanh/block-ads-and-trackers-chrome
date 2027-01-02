@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "CleanWeb Shield Lite",
-  "version": "2.0.1",
-  "minimum_chrome_version": "105",
-  "description": "Chặn 69 mạng quảng cáo & pop-under, xóa mã theo dõi link (GET) và chọn ẩn phần tử rác bằng Shadow DOM khép kín.",
+  "version": "4.0.2",
+  "minimum_chrome_version": "111",
+  "description": "Chặn 99 mạng QC & tracker, lá chắn YouTube 2 tầng im lặng, tia xóa nhanh popup (Zapper) & chọn ẩn phần tử rác.",
   "permissions": [
     "declarativeNetRequest",
     "storage",
@@ -62,6 +62,32 @@
       ],
       "js": [
         "cosmetic.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://music.youtube.com/*"
+      ],
+      "js": [
+        "youtube-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://music.youtube.com/*"
+      ],
+      "css": [
+        "youtube.css"
+      ],
+      "js": [
+        "youtube.js"
       ],
       "run_at": "document_start"
     }

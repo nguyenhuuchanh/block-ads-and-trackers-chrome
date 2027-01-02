@@ -1,23 +1,28 @@
-CLEANWEB SHIELD LITE v2.0.1 — HƯỚNG DẪN SỬ DỤNG
-=================================================
+CLEANWEB SHIELD LITE v4.0.2 — HƯỚNG DẪN SỬ DỤNG
+==================================================
 
-1. Cập nhật / Cài đặt trong Chrome:
-   - Mở chrome://extensions (bật Chế độ nhà phát triển).
-   - Nếu đã cài: bấm Tải lại (↻) → phiên bản lên 2.0.1.
-   - Nếu cài mới: bấm "Tải tiện ích đã giải nén" và chọn thư mục cleanweb-shield-lite
-     (thư mục chứa tệp manifest.json). Khi đóng gói ZIP để chia sẻ, không đính kèm thư mục _metadata.
-   - Bấm F5 trên các tab đang mở để áp dụng bản mới.
+1. Cài đặt / Cập nhật
+- Mở Chrome -> chrome://extensions/ -> bật "Chế độ dành cho nhà phát triển".
+- Nếu đã cài sẵn: bấm nút xoay (Tải lại) trên đúng thẻ "CleanWeb Shield Lite", kiểm tra số phiên bản 4.0.2 (yêu cầu Chrome 111+).
+- Nếu cài mới: bấm "Tải tiện ích đã giải nén" -> chọn thư mục chứa manifest.json.
+- Bấm F5 tải lại các tab YouTube hoặc web đang mở.
 
-2. Tính năng & sửa lỗi v2.0.1:
-   - Bộ lọc DNR gọn nhẹ chặn 69 mạng quảng cáo, pop-under (cả tab bật lên main_frame)
-     và tracker quốc tế + Việt Nam (yêu cầu Chrome 105+).
-   - Tự động xóa mã theo dõi trên link truy cập GET (utm_*, fbclid, gclid, yclid, igshid, mc_eid),
-     giữ nguyên các biểu mẫu POST.
-   - Công cụ chọn ẩn phần tử rác bằng Shadow DOM khép kín (Alt+Shift+X):
-     • Có màn chắn trong suốt nên bấm chọn quảng cáo trong iframe không bị mở nhầm tab quảng cáo.
-     • Quy trình 2 bước an toàn: bấm chuột lần 1 để KHÓA phần tử (dùng ↑ Cha / ↓ Con / Chọn lại),
-       sau đó bấm nút "Ẩn" (hoặc Enter) để lưu.
-     • Chỉ nhận phần tử có id/class/thuộc tính ổn định (không dùng vị trí :nth-of-type dễ ẩn nhầm trang khác),
-       và hiện danh sách từng bộ chọn trong popup để xóa lẻ bất kỳ lúc nào.
-   - Tab Quản lý hỗ trợ chặn riêng (tự từ chối đuôi tên miền công cộng như com.vn, xác nhận 2 bước khi
-     chặn nhanh) và quản lý danh sách trang đang bỏ qua (kể cả gỡ tên miền cha từ tên miền phụ).
+2. Tính năng mới ở v4.0.2
+- Lá chắn YouTube 2 tầng hoạt động im lặng (KHÔNG hiện thông báo popup che video trên YouTube):
+  * Tầng 1 (youtube-main.js, MAIN world): làm sạch dữ liệu quảng cáo (adPlacements, playerAds, adSlots, adBreakHeartbeatParams) ngay từ ytInitialPlayerResponse / JSON.parse / Response.json(), giữ nguyên dữ liệu videoDetails & streamingData. Bộ đếm chỉ cộng 1 lần thật khi video đang xem thực sự có gói quảng cáo video (adPlacements/playerAds) bị loại bỏ — không đếm vống gói kiểm tra ngầm (adBreakHeartbeatParams), ô quảng cáo cột bên (adSlots) hay video gợi ý tải trước.
+  * Tầng 2 (youtube.css + youtube.js): ẩn banner/in-feed/overlay và dự phòng tắt tiếng, tua nhanh 16x, tự bấm Bỏ qua & lướt Shorts nếu quảng cáo vẫn lọt qua; trả lại âm lượng/tốc độ gốc ngay khi hết QC.
+  * Lưu ý nhỏ: ở lần mở đầu tiên của một tab YouTube mới hoàn toàn, tầng MAIN chạy ngay tại document_start trước khi cài đặt lưu trữ bất đồng bộ tải xong; nếu bạn mới thêm YouTube vào danh sách bỏ qua hoặc tạm tắt, hãy bấm F5 để đồng bộ cờ sessionStorage.
+- Tia xóa nhanh (Element Zapper):
+  * Bấm "Tia xóa nhanh" trong Popup rồi nhấp vào popup/banner khó chịu để xóa tức thì khỏi phiên đang xem.
+  * Hỗ trợ Ctrl+Z để hoàn tác từng mục vừa xóa và Esc (hoặc nút "Xong") để thoát.
+- Giao diện Popup v4.0.2:
+  * Nút nguồn vòng khiên trung tâm (xanh ngọc = Đang bảo vệ, vàng = Bỏ qua trang, hồng = Tạm tắt).
+  * 2 ô thống kê gọn: "QC YouTube đã lướt" (kèm nút "Đặt lại" hiện rõ khi rê chuột) và "Tiết kiệm" (ước tính 12 giây mỗi quảng cáo).
+  * Thanh tab trượt mượt giữa "Trang này" và "Quản lý".
+  * 2 nút đặt cạnh nhau: "Tia xóa nhanh" (xóa tạm) và "Ẩn vĩnh viễn" (Alt+Shift+X, lưu bộ chọn theo tên miền).
+- Tăng cường bảo mật v4.0.1: kiểm tra nguồn gửi & giới hạn tần suất + hàng đợi cộng dồn cho YT_AD_SKIPPED, lọc chặt bộ chọn CSS tùy chỉnh, bảo vệ khóa đóng băng trong youtube-main.js, reset zappedStack khi thoát Zapper, chặn lệnh popup giả mạo từ frame trang web, hỗ trợ tên miền punycode (IDN), xử lý lỗi ghi bộ nhớ & giá trị undefined an toàn.
+
+3. Quyền riêng tư & Đường lui
+- Không thêm quyền Chrome mới: chỉ giữ declarativeNetRequest, storage, activeTab và host_permissions http/https để lọc cục bộ.
+- Không thu thập hay gửi dữ liệu ra ngoài. Bộ đếm chặn mạng và bộ đếm YouTube lưu cục bộ trong máy.
+- Đường lui an toàn: khôi phục bản v4.0.0 từ thư mục .chanh/checkpoints/20270102-2124_pre_sec_hardening/extension/ (kèm manifest.json SHA-256).

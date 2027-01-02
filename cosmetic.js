@@ -32,9 +32,13 @@
   const PICKER_CSS = [
     ':host{all:initial !important;display:block !important;position:fixed !important;inset:0 !important;width:100vw !important;height:100vh !important;pointer-events:none !important;z-index:2147483647 !important;visibility:visible !important;opacity:1 !important;transform:none !important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif !important}',
     '.shield{position:fixed;inset:0;width:100vw;height:100vh;background:transparent;pointer-events:auto;cursor:crosshair;z-index:1}',
-    '.box{position:fixed;border:2px solid #ef4444;background:rgba(239,68,68,.16);border-radius:4px;box-sizing:border-box;pointer-events:none;display:none;z-index:2}',
+    '.box{position:fixed;border:2px solid #ef4444;background:rgba(239,68,68,.16);border-radius:6px;box-sizing:border-box;pointer-events:none;display:none;z-index:2}',
     '.box.locked{border-color:#f59e0b;background:rgba(245,158,11,.18);box-shadow:0 0 0 2px rgba(245,158,11,.32)}',
-    '.hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:7px 10px;background:#0f172a;color:#f8fafc;border:1px solid #ef4444;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.48);pointer-events:auto;font-size:12px;z-index:3}',
+    '.box.zapper{border-color:#ec4899;background:rgba(236,72,153,.18);box-shadow:0 0 0 2px rgba(236,72,153,.38),inset 0 0 18px rgba(236,72,153,.14)}',
+    '@media (prefers-reduced-motion:no-preference){.box{transition:left 90ms ease-out,top 90ms ease-out,width 90ms ease-out,height 90ms ease-out,border-color 140ms ease,background-color 140ms ease}}',
+    '.hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:7px 11px;background:rgba(15,23,42,.92);backdrop-filter:blur(12px);color:#f8fafc;border:1px solid #ef4444;border-radius:13px;box-shadow:0 12px 30px rgba(0,0,0,.48);pointer-events:auto;font-size:12px;z-index:3}',
+    '.hud.zapper{border-color:#ec4899;box-shadow:0 12px 30px rgba(236,72,153,.28)}',
+    '.zap-tag{font-weight:700;color:#f9a8d4;white-space:nowrap}',
     '.sel{max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fca5a5;font-family:ui-monospace,Consolas,monospace;font-size:11px;padding:2px 6px;background:#1e293b;border-radius:5px}',
     '.cnt{font-size:11px;color:#cbd5e1;white-space:nowrap}',
     '.btn{border:1px solid #334155;background:#1e293b;color:#f1f5f9;border-radius:6px;padding:4px 8px;font-size:11.5px;cursor:pointer}',
@@ -52,7 +56,7 @@
     cleaned = cleaned.split(':')[0];
     cleaned = cleaned.replace(/^www\./, '').replace(/\.$/, '').trim();
     if (!cleaned || cleaned.length > 253) return '';
-    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/.test(cleaned)) {
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.(?:xn--[a-z0-9-]+|[a-z]{2,})$/.test(cleaned)) {
       return '';
     }
     return cleaned;
@@ -63,6 +67,10 @@
   const storageHost = cleanHost || rawHost;
 
   let pickerActive = false;
+  let zapperActive = false;
+  let zappedStack = [];
+  let zapCountEl = null;
+  let btnZapUndo = null;
   let selectionLocked = false;
   let pickerHost = null;
   let pickerShield = null;
@@ -94,13 +102,14 @@
 
     if (!currentAllowed) {
       if (pickerActive) stopPicker();
+      if (zapperActive) stopZapper();
       styleEl?.remove();
       return;
     }
 
     const customSelectors = ((state.hiddenSelectorsByDomain && state.hiddenSelectorsByDomain[storageHost]) || []).filter(
       (sel) => {
-        if (!sel || typeof sel !== 'string' || /[{}]/.test(sel)) return false;
+        if (!sel || typeof sel !== 'string' || /[{}]|\/\*|\*\/|;/.test(sel)) return false;
         try {
           document.querySelector(sel);
           return true;
@@ -390,9 +399,9 @@
   }
 
   function onShieldWheel(e) {
-    if (!pickerActive) return;
+    if (!pickerActive && !zapperActive) return;
     e.preventDefault();
-    if (e.altKey) {
+    if (e.altKey && pickerActive) {
       if (e.deltaY < 0) stepParent();
       else stepChild();
       return;
@@ -420,7 +429,8 @@
     if (!scrolled && typeof window.scrollBy === 'function') {
       window.scrollBy(dx, dy);
     }
-    updateHighlight();
+    if (zapperActive) updateZapperHighlight();
+    else updateHighlight();
   }
 
   function onKeyDown(e) {
@@ -480,7 +490,171 @@
     }
   }
 
+  function stopZapper() {
+    zapperActive = false;
+    zappedStack = [];
+    selectedEl = null;
+    if (pickerHost) {
+      pickerHost.remove();
+      pickerHost = null;
+    }
+    pickerShield = null;
+    highlightBox = null;
+    zapCountEl = null;
+    btnZapUndo = null;
+    document.removeEventListener('keydown', onZapperKeyDown, true);
+    window.removeEventListener('scroll', updateZapperHighlight, true);
+    window.removeEventListener('resize', updateZapperHighlight, true);
+  }
+
+  function isSafeZapTarget(el) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
+    if (el === document.documentElement || el === document.body || el.id === PICKER_HOST_ID) return false;
+    const tag = (el.tagName || '').toLowerCase();
+    if (tag === 'html' || tag === 'body' || tag === 'head') return false;
+    const r = el.getBoundingClientRect();
+    const vpArea = Math.max(1, window.innerWidth * window.innerHeight);
+    if (r.width * r.height > vpArea * 0.85) return false;
+    return true;
+  }
+
+  function updateZapperHighlight() {
+    if (!zapperActive || !highlightBox || !selectedEl || !selectedEl.isConnected) {
+      if (highlightBox) highlightBox.style.display = 'none';
+      return;
+    }
+    const r = selectedEl.getBoundingClientRect();
+    highlightBox.style.display = 'block';
+    highlightBox.className = 'box zapper';
+    highlightBox.style.left = `${r.left}px`;
+    highlightBox.style.top = `${r.top}px`;
+    highlightBox.style.width = `${Math.max(0, r.width)}px`;
+    highlightBox.style.height = `${Math.max(0, r.height)}px`;
+  }
+
+  function updateZapperHud() {
+    if (zapCountEl) zapCountEl.textContent = `Đã xóa: ${zappedStack.length}`;
+    if (btnZapUndo) btnZapUndo.disabled = zappedStack.length === 0;
+  }
+
+  function undoZap() {
+    const entry = zappedStack.pop();
+    if (entry && entry.el && entry.el.isConnected) {
+      if (entry.prevVal) entry.el.style.setProperty('display', entry.prevVal, entry.prevPrio || '');
+      else entry.el.style.removeProperty('display');
+    }
+    updateZapperHud();
+  }
+
+  function onZapperMove(e) {
+    if (!zapperActive) return;
+    const el = elementUnderPoint(e.clientX, e.clientY);
+    if (el && isSafeZapTarget(el)) {
+      if (el !== selectedEl) {
+        selectedEl = el;
+        updateZapperHighlight();
+      }
+    } else {
+      selectedEl = null;
+      if (highlightBox) highlightBox.style.display = 'none';
+    }
+  }
+
+  function onZapperClick(e) {
+    if (!zapperActive) return;
+    swallowEvent(e);
+    const el = elementUnderPoint(e.clientX, e.clientY);
+    if (!isSafeZapTarget(el)) return;
+    const prevVal = el.style.getPropertyValue('display');
+    const prevPrio = el.style.getPropertyPriority('display');
+    el.style.setProperty('display', 'none', 'important');
+    zappedStack.push({ el, prevVal, prevPrio });
+    selectedEl = null;
+    if (highlightBox) highlightBox.style.display = 'none';
+    updateZapperHud();
+  }
+
+  function onZapperKeyDown(e) {
+    if (!zapperActive) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      stopZapper();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      undoZap();
+    }
+  }
+
+  function startZapper() {
+    if (pickerActive) stopPicker();
+    if (zapperActive || !currentAllowed) return false;
+    zapperActive = true;
+    zappedStack = [];
+
+    pickerHost = document.createElement('div');
+    pickerHost.id = PICKER_HOST_ID;
+    applyHostIsolationStyles(pickerHost);
+    const shadow = pickerHost.attachShadow({ mode: 'closed' });
+
+    const style = document.createElement('style');
+    style.textContent = PICKER_CSS;
+
+    pickerShield = document.createElement('div');
+    pickerShield.className = 'shield';
+    for (const evt of ['mousedown', 'pointerdown', 'mouseup', 'pointerup', 'auxclick', 'contextmenu']) {
+      pickerShield.addEventListener(evt, swallowEvent);
+    }
+    pickerShield.addEventListener('mousemove', onZapperMove);
+    pickerShield.addEventListener('click', onZapperClick);
+    pickerShield.addEventListener('wheel', onShieldWheel, { passive: false });
+
+    highlightBox = document.createElement('div');
+    highlightBox.className = 'box zapper';
+
+    const hud = document.createElement('div');
+    hud.className = 'hud zapper';
+
+    const tag = document.createElement('span');
+    tag.className = 'zap-tag';
+    tag.textContent = 'Tia xóa nhanh';
+
+    zapCountEl = document.createElement('span');
+    zapCountEl.className = 'cnt';
+    zapCountEl.textContent = 'Đã xóa: 0';
+
+    btnZapUndo = document.createElement('button');
+    btnZapUndo.type = 'button';
+    btnZapUndo.className = 'btn';
+    btnZapUndo.textContent = 'Hoàn tác (Ctrl+Z)';
+    btnZapUndo.disabled = true;
+    btnZapUndo.addEventListener('click', (e) => {
+      e.stopPropagation();
+      undoZap();
+    });
+
+    const btnDone = document.createElement('button');
+    btnDone.type = 'button';
+    btnDone.className = 'btn hide';
+    btnDone.style.background = '#db2777';
+    btnDone.style.borderColor = '#db2777';
+    btnDone.textContent = 'Xong (Esc)';
+    btnDone.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stopZapper();
+    });
+
+    hud.append(tag, zapCountEl, btnZapUndo, btnDone);
+    shadow.append(style, pickerShield, highlightBox, hud);
+    (document.body || document.documentElement).appendChild(pickerHost);
+
+    document.addEventListener('keydown', onZapperKeyDown, true);
+    window.addEventListener('scroll', updateZapperHighlight, true);
+    window.addEventListener('resize', updateZapperHighlight, true);
+    return true;
+  }
+
   function startPicker() {
+    if (zapperActive) stopZapper();
     if (pickerActive || !currentAllowed) return false;
     pickerActive = true;
     selectionLocked = false;
@@ -577,9 +751,10 @@
     return true;
   }
 
-  chrome.runtime?.onMessage?.addListener((message, _sender, sendResponse) => {
+  chrome.runtime?.onMessage?.addListener((message, sender, sendResponse) => {
     if (!message || !message.type) return;
-    if (message.type === 'START_PICKER') {
+    if (message.type === 'START_PICKER' || message.type === 'START_ZAPPER') {
+      if (sender?.tab) return;
       (async () => {
         try {
           if (chrome?.storage?.local) {
@@ -597,8 +772,8 @@
           sendResponse({ ok: false, error: 'Đang tạm tắt hoặc bỏ qua trang này.' });
           return;
         }
-        const started = startPicker();
-        sendResponse({ ok: Boolean(started || pickerActive) });
+        const started = message.type === 'START_ZAPPER' ? startZapper() : startPicker();
+        sendResponse({ ok: Boolean(started || pickerActive || zapperActive) });
       })();
       return true;
     }

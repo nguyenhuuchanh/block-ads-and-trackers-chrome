@@ -6,10 +6,15 @@ const WHITELIST_RULE_OFFSET = 10000;
 const CUSTOM_BLOCK_RULE_OFFSET = 20000;
 const MAX_WHITELIST_DOMAINS = 500;
 const MAX_CUSTOM_DOMAINS = 200;
+const YT_SKIP_COOLDOWN_MS = 1200;
+const ytSkipCooldownByTab = new Map();
+let ytSkipQueue = Promise.resolve();
 
 const DEFAULT_STATE = {
   globalEnabled: true,
   stripTracking: true,
+  youtubeAdShield: true,
+  ytAdsSkipped: 0,
   whitelistedDomains: [],
   customBlockedDomains: [],
   hiddenSelectorsByDomain: {},
@@ -50,7 +55,7 @@ function sanitizeDomain(input) {
   cleaned = cleaned.split(':')[0];
   cleaned = cleaned.replace(/^www\./, '').replace(/\.$/, '').trim();
   if (!cleaned || cleaned.length > 253) return '';
-  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/.test(cleaned)) {
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.(?:xn--[a-z0-9-]+|[a-z]{2,})$/.test(cleaned)) {
     return '';
   }
   return cleaned;
@@ -168,6 +173,14 @@ async function syncAllRules() {
     addRules,
   });
 
+  try {
+    await chrome.declarativeNetRequest.setExtensionActionOptions?.({
+      displayActionCountAsBadgeText: globalEnabled,
+    });
+  } catch {
+    // Ignore if unsupported in older Chromium builds
+  }
+
   await updateActiveTabBadge(state);
 }
 
@@ -214,6 +227,7 @@ async function updateBadgeForTab(tab, cachedState = null) {
       await chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#ca8a04' });
     } else {
       await chrome.action.setBadgeText({ tabId: tab.id, text: '' });
+      await chrome.action.setBadgeBackgroundColor?.({ tabId: tab.id, color: '#e11d48' });
     }
   } catch {
     // Ignore closed or restricted tabs
@@ -266,6 +280,10 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
     }
   });
 
+  chrome.tabs?.onRemoved?.addListener((tabId) => {
+    ytSkipCooldownByTab.delete(tabId);
+  });
+
   chrome.commands?.onCommand?.addListener(async (command) => {
     if (command !== 'start-element-picker') return;
     try {
@@ -280,6 +298,51 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || !message.type) return;
+
+    if (message.type === 'YT_AD_SKIPPED') {
+      const tabId = sender?.tab?.id;
+      const senderUrl = sender?.url || sender?.tab?.url || '';
+      if (tabId == null || !senderUrl) {
+        sendResponse({ ok: false, error: 'Unauthorized sender' });
+        return;
+      }
+      let host = '';
+      try {
+        const parsed = new URL(senderUrl);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          sendResponse({ ok: false, error: 'Unsupported protocol' });
+          return;
+        }
+        host = sanitizeDomain(parsed.hostname);
+      } catch {
+        sendResponse({ ok: false, error: 'Invalid origin' });
+        return;
+      }
+      if (!host || (host !== 'youtube.com' && !host.endsWith('.youtube.com'))) {
+        sendResponse({ ok: false, error: 'Unsupported origin' });
+        return;
+      }
+      const now = Date.now();
+      const last = ytSkipCooldownByTab.get(tabId) || 0;
+      if (now - last < YT_SKIP_COOLDOWN_MS) {
+        sendResponse({ ok: false, error: 'Rate limited' });
+        return;
+      }
+      ytSkipCooldownByTab.set(tabId, now);
+      ytSkipQueue = ytSkipQueue
+        .catch(() => {})
+        .then(async () => {
+          try {
+            const cur = await chrome.storage.local.get({ ytAdsSkipped: 0 });
+            const nextCount = Math.max(0, Number(cur.ytAdsSkipped) || 0) + 1;
+            await chrome.storage.local.set({ ytAdsSkipped: nextCount });
+            sendResponse({ ok: true, count: nextCount });
+          } catch (err) {
+            sendResponse({ ok: false, error: err?.message || 'Storage error' });
+          }
+        });
+      return true;
+    }
 
     if (message.type === 'ADD_CUSTOM_DOMAIN') {
       if (sender?.tab) {

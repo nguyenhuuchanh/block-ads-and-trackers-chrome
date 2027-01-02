@@ -11,20 +11,58 @@
     <header class="header">
       <img src="icons/icon48.png" alt="Logo" class="logo" />
       <div class="title-box">
-        <h1>CleanWeb Shield <span class="ver">v2</span></h1>
+        <h1>CleanWeb Shield <span class="ver">v4.0.2</span></h1>
         <span id="status-badge" class="badge badge-on">Đang bảo vệ</span>
       </div>
     </header>
 
-    <nav class="tabs">
-      <button type="button" id="tab-home" class="tab active">Trang này</button>
-      <button type="button" id="tab-rules" class="tab">Quản lý (<span id="custom-count">0</span>)</button>
+    <nav id="tabs-nav" class="tabs" role="tablist" aria-label="Điều hướng CleanWeb Shield" data-active="home">
+      <span class="tab-indicator" aria-hidden="true"></span>
+      <button type="button" id="tab-home" class="tab active" role="tab" aria-selected="true">Trang này</button>
+      <button type="button" id="tab-rules" class="tab" role="tab" aria-selected="false">Quản lý (<span id="custom-count">0</span>)</button>
     </nav>
 
     <section id="panel-home" class="panel">
-      <label class="switch-row" for="toggle-global">
-        <span>Chặn quảng cáo toàn trình duyệt</span>
-        <input type="checkbox" id="toggle-global" checked />
+      <div class="hero-wrap">
+        <button
+          type="button"
+          id="btn-power-hero"
+          class="power-hero state-on"
+          aria-pressed="true"
+          aria-label="Bật hoặc tắt chặn quảng cáo toàn trình duyệt"
+          title="Bấm để bật hoặc tạm tắt toàn trình duyệt"
+        >
+          <span class="power-ring-inner" aria-hidden="true">
+            <svg class="power-svg" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="ico-shield" d="M12 2.8 5 5.9v5.4c0 4.6 3 8.8 7 10 4-1.2 7-5.4 7-10V5.9l-7-3.1Z" />
+              <path class="ico-check" d="m8.8 12.1 2.2 2.2 4.3-4.6" />
+              <path class="ico-wl" d="M8.5 12h7" />
+              <path class="ico-off" d="M9.4 9.6 14.6 14.8m0-5.2-5.2 5.2" />
+            </svg>
+          </span>
+        </button>
+        <p id="power-caption" class="power-caption">Đang bảo vệ · Bấm để tạm tắt</p>
+      </div>
+
+      <div class="stats-grid" aria-label="Thống kê quảng cáo YouTube">
+        <div class="stat-pill">
+          <span class="stat-label">QC YouTube đã lướt</span>
+          <div class="stat-value-row">
+            <strong id="yt-skipped-count" class="stat-num">0</strong>
+            <button type="button" id="btn-reset-yt-count" class="stats-reset hidden" title="Đặt lại bộ đếm">Đặt lại</button>
+          </div>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Tiết kiệm</span>
+          <div class="stat-value-row">
+            <strong id="yt-time-saved" class="stat-num stat-time">0 giây</strong>
+          </div>
+        </div>
+      </div>
+
+      <label class="switch-row" for="toggle-youtube">
+        <span>Lá chắn YouTube 2 tầng (im lặng)</span>
+        <input type="checkbox" id="toggle-youtube" checked />
       </label>
 
       <label class="switch-row" for="toggle-strip-tracking">
@@ -41,9 +79,21 @@
         <p id="whitelist-note" class="sub-note"></p>
       </div>
 
-      <button type="button" id="btn-pick-element" class="action-btn">
-        Chọn ẩn phần tử rác (Alt+Shift+X)
-      </button>
+      <div class="action-pair">
+        <button type="button" id="btn-zap-element" class="action-btn zap-btn" title="Bấm xóa nhanh popup trên trang (Ctrl+Z hoàn tác, Esc thoát)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 4.5 13.5H11L10 22l9.5-11.5H13L13 2Z" />
+          </svg>
+          <span>Tia xóa nhanh</span>
+        </button>
+        <button type="button" id="btn-pick-element" class="action-btn pick-btn" title="Chọn ẩn phần tử rác vĩnh viễn (Alt+Shift+X)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" />
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+          </svg>
+          <span>Ẩn vĩnh viễn</span>
+        </button>
+      </div>
 
       <div id="hidden-actions" class="row-actions hidden">
         <button type="button" id="btn-undo-hidden" class="secondary-btn">Hoàn tác 1 mục</button>
@@ -54,12 +104,12 @@
       <ul id="hidden-list" class="custom-list compact-list hidden"></ul>
 
       <p id="status-msg" class="hint-msg"></p>
-      <p class="footer-note">69 mạng quảng cáo, pop-under &amp; tracker quốc tế + VN (bộ lọc DNR gọn nhẹ).</p>
+      <p class="footer-note">99 mạng QC &amp; tracker · YouTube im lặng · Alt+Shift+X</p>
     </section>
 
     <section id="panel-rules" class="panel hidden">
       <form id="form-add-domain" class="add-form">
-        <input type="text" id="input-domain" placeholder="Nhập tên miền chặn (vd: ads.site.com)" />
+        <input type="text" id="input-domain" placeholder="Nhập tên miền (ads.site.com)" />
         <button type="submit" class="add-btn">Chặn</button>
       </form>
       <button type="button" id="btn-block-current" class="secondary-btn hidden">Chặn nhanh trang đang mở</button>
